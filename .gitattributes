@@ -1,0 +1,14 @@
+# 统一换行：仓库里存 LF，检出的脚本必须是 CRLF
+* text=auto eol=lf
+
+*.ps1  text eol=crlf
+*.vbs  text eol=crlf
+*.bat  text eol=crlf
+*.cmd  text eol=crlf
+
+*.png binary
+*.jpg binary
+*.gif binary
+*.ico binary
+*.zip binary
+*.exe binary
