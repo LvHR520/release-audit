@@ -3,6 +3,14 @@
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## v0.1.1 - 2026-12-17
+
+### 修复
+
+- `src/` 布局的包猜不出自报版本命令，自报版本永远停在 WARN；现在同时认
+  `root/<pkg>/` 和 `root/src/<pkg>/` 两种布局，并把 `src/` 也放进 `PYTHONPATH`。
+  （拿本仓库自己的 Release 跑一次才发现的——自测全绿不代表真包能过。）
+
 ## v0.1.0 - 2026-12-17
 
 ### 新增

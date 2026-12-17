@@ -298,7 +298,7 @@ def check_crlf(view, prefix):
     return Result("crlf", "脚本换行", PASS, "%d 个脚本都是 CRLF" % len(scripts))
 
 
-def _run(cmd, cwd, timeout, env=None):
+def _run(cmd, cwd, timeout, env=None, extra=None):
     import subprocess
     e = dict(os.environ)
     e["PYTHONIOENCODING"] = "utf-8"
@@ -306,9 +306,11 @@ def _run(cmd, cwd, timeout, env=None):
     # 把解压目录放到 PYTHONPATH 最前面：陌生人解压后就站在这个目录里跑
     # `python -m <包名>`，没有 PYTHONPATH 时 python 只搜 sys.path[0]（这里是 ''），
     # 在 Windows 上不一定会把当前目录算进去，结果一个正常的包被判成「找不到模块」。
+    # extra 用来补 src-layout 的 src/ 目录。
     if cwd:
+        parts = [os.path.abspath(p) for p in ([cwd] + list(extra or []))]
         old = e.get("PYTHONPATH", "")
-        e["PYTHONPATH"] = os.path.abspath(cwd) + (os.pathsep + old if old else "")
+        e["PYTHONPATH"] = os.pathsep.join(parts + ([old] if old else []))
     if env:
         e.update(env)
     try:
@@ -343,11 +345,11 @@ def find_python():
     return ""
 
 
-def check_entry_cmd(entry_cmd, cwd, label, title):
+def check_entry_cmd(entry_cmd, cwd, label, title, extra_roots=None):
     """一个「在解压目录里跑一条命令」的通用检查。"""
     if not entry_cmd:
         return Result(label, title, WARN, "没有指定入口命令，跳过（建议加 --cmd）")
-    code, out = _run(entry_cmd, cwd=cwd, timeout=120)
+    code, out = _run(entry_cmd, cwd=cwd, timeout=120, extra=extra_roots)
     first = [l for l in out.splitlines() if l.strip()][:1]
     detail = "命令：%s（在解压目录里执行）" % " ".join(entry_cmd)
     if first:

@@ -206,6 +206,30 @@ class TestBrokenPackages(Base):
             self.run_audit()
 
 
+class TestSrcLayout(Base):
+    """src-layout 的包（本仓库自己就是）：自报版本要能猜对并跑通。"""
+
+    FILES = {
+        "app/src/app/__init__.py": '__version__ = "0.9.9"\n',
+        "app/src/app/__main__.py": (
+            "import sys\n"
+            "def main():\n"
+            "    if '--version' in sys.argv:\n"
+            "        print('app 0.9.9')\n"
+            "        return 0\n"
+            "    return 1\n"
+            "if __name__ == '__main__':\n"
+            "    sys.exit(main())\n"),
+        "app/README.md": "# app\n",
+    }
+
+    def test_guessed_version_survives_src_layout(self):
+        self.make_zip(self.FILES)
+        rep = self.run_audit()
+        self.assertEqual(self.level(rep, "version"), checks.PASS, rep.as_dict())
+        self.assertTrue(rep.passed, rep.as_dict())
+
+
 class TestShaParsing(unittest.TestCase):
     def _write(self, text):
         fd, path = tempfile.mkstemp(suffix=".sha256", dir=os.environ.get("RELEASE_AUDIT_TEST_TMP") or None)

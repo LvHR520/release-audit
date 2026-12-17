@@ -118,12 +118,15 @@ def run(args):
             missing[:8]))
 
         # 自报版本：给了命令就跑，没给但看得出是 Python 包就试着找入口
+        extra_roots = [p for p in _package_roots(root) if p != root]
         version_cmd = _split_cmd(args.version_cmd) or _guess_version_cmd(rel.repo, root)
-        results.append(checks.check_entry_cmd(version_cmd, root, "version", "自报版本"))
+        results.append(checks.check_entry_cmd(version_cmd, root, "version", "自报版本",
+                                              extra_roots=extra_roots))
 
         # 冒烟：真正的「陌生人能不能跑」
         smoke_cmd = _split_cmd(args.cmd)
-        results.append(checks.check_entry_cmd(smoke_cmd, root, "smoke", "冒烟运行"))
+        results.append(checks.check_entry_cmd(smoke_cmd, root, "smoke", "冒烟运行",
+                                              extra_roots=extra_roots))
     finally:
         view.close()
 
@@ -171,13 +174,22 @@ def _guess_version_cmd(repo, root):
 
     注意一定要带 --version：不少 CLI 不带参数时会读剪贴板 / stdin / 交互，
     「跑通了」可能是它等到了用户输入，而不是程序真的能用。
+
+    两种真实布局都要认：
+      root/<pkg>/__init__.py      —— 平铺仓库
+      root/src/<pkg>/__init__.py  —— src-layout（本仓库和 repo-preflight 都是）
     """
     _ = repo
     pkg = ""
-    for name in sorted(os.listdir(root)):
-        p = os.path.join(root, name)
-        if os.path.isdir(p) and os.path.isfile(os.path.join(p, "__init__.py")):
-            pkg = name
+    for base in (root, os.path.join(root, "src")):
+        if not os.path.isdir(base):
+            continue
+        for name in sorted(os.listdir(base)):
+            if (os.path.isdir(os.path.join(base, name))
+                    and os.path.isfile(os.path.join(base, name, "__init__.py"))):
+                pkg = name
+                break
+        if pkg:
             break
     if not pkg:
         return []
@@ -185,6 +197,15 @@ def _guess_version_cmd(repo, root):
     if not py:
         return []
     return [py, "-m", pkg, "--version"]
+
+
+def _package_roots(root):
+    """import 时要把哪些目录放进 PYTHONPATH：平铺布局是 root，src-layout 是 root/src。"""
+    roots = [root]
+    src = os.path.join(root, "src")
+    if os.path.isdir(src):
+        roots.insert(0, src)
+    return roots
 
 
 def cleanup(report):
